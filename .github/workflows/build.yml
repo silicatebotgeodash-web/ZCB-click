@@ -1,0 +1,45 @@
+name: Build ZCB3 Click Audio
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [Android32, Android64]
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Mendukung dua cara upload: file proyek langsung, atau satu file zip
+      - name: Ekstrak zip bila ada
+        id: src
+        run: |
+          if ls zcb3-click-audio*.zip >/dev/null 2>&1; then
+            unzip -o "$(ls zcb3-click-audio*.zip | head -n1)"
+            echo "path=zcb3-click-audio" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=." >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: geode-sdk/build-geode-mod@main
+        with:
+          path: ${{ steps.src.outputs.path }}
+          target: ${{ matrix.target }}
+          combine: true
+
+  package:
+    name: Gabungkan
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - uses: geode-sdk/build-geode-mod/combine@main
+        id: combine
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ZCB3-Click-Audio
+          path: ${{ steps.combine.outputs.build-output }}
